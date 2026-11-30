@@ -1,10 +1,10 @@
-# Design decisions
+# Decisões de design
 
-| # | Decision | Why | Alternatives considered |
+| # | Decisão | Motivo | Alternativas consideradas |
 |---|---|---|---|
-| 1 | Split API (Next.js on Vercel) and worker (Python in Docker) | Download, audio extraction and transcription take minutes; a Vercel function times out at 30 s. | Chunked serverless (complex, expensive); managed queue with Redis/Bull (more infrastructure). |
-| 2 | yt-dlp, FFmpeg and the OpenAI Whisper API | yt-dlp handles the most sources, FFmpeg is the standard for audio, Whisper API gives good quality per dollar. | Local faster-whisper (needs a GPU); AssemblyAI or Deepgram (similar cost, less control). |
-| 3 | Videos up to 60 min, audio at 64 kbps mono | The Whisper API accepts 25 MB per upload; 60 min at 64 kbps mono is about 24 MB. | Automatic chunking, planned for v2. |
-| 4 | One worker, polling every 3 s, one job at a time | Simplest thing to operate for a first version. | Parallel workers and a priority queue, planned for v2. |
-| 5 | No login in v1 | Public MVP to check if anyone wants it. | Accounts and rate limiting later. |
-| 6 | Supabase Postgres as queue and state | Free tier, plain SQL, tables `transcription_jobs` and `transcripts`. | A separate queue service. |
+| 1 | API (Next.js na Vercel) e worker (Python em Docker) separados | Download, extração de áudio e transcrição levam minutos; uma função Vercel estoura o tempo em 30 s. | Serverless em chunks (complexo, caro); fila gerenciada com Redis/Bull (mais infraestrutura). |
+| 2 | yt-dlp, FFmpeg e a API Whisper da OpenAI | yt-dlp cobre o maior número de fontes, FFmpeg é o padrão para áudio, a API Whisper dá boa qualidade por dólar. | faster-whisper local (precisa de GPU); AssemblyAI ou Deepgram (custo parecido, menos controle). |
+| 3 | Vídeos de até 60 min, áudio a 64 kbps mono | A API Whisper aceita 25 MB por upload; 60 min a 64 kbps mono dá cerca de 24 MB. | Chunking automático, planejado para a v2. |
+| 4 | Um worker, polling a cada 3 s, um job por vez | O mais simples de operar numa primeira versão. | Workers paralelos e uma fila de prioridade, planejado para a v2. |
+| 5 | Sem login na v1 | MVP público para verificar se alguém quer usar. | Contas e rate limiting depois. |
+| 6 | Postgres do Supabase como fila e estado | Free tier, SQL puro, tabelas `transcription_jobs` e `transcripts`. | Um serviço de fila separado. |

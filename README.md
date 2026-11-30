@@ -11,11 +11,11 @@
   <img src="https://img.shields.io/badge/Whisper-OpenAI-412991?logo=openai&logoColor=white" alt="Whisper">
 </p>
 
-> Paste the link of a public video, watch the job move through download, audio extraction and transcription, and download the result as plain text or as SRT subtitles. **[Try it live](https://video-transcriber-gilt.vercel.app)**.
+> Cole o link de um vídeo público, acompanhe o job passando por download, extração de áudio e transcrição, e baixe o resultado em texto simples ou em legendas SRT. **[Experimente ao vivo](https://video-transcriber-gilt.vercel.app)**.
 
-[![Video Transcriber home page](docs/screenshot.png)](https://video-transcriber-gilt.vercel.app)
+[![Página inicial do Video Transcriber](docs/screenshot.png)](https://video-transcriber-gilt.vercel.app)
 
-## Architecture
+## Arquitetura
 
 ```mermaid
 flowchart LR
@@ -31,26 +31,26 @@ flowchart LR
     W -->|status + progress| J
 ```
 
-Transcription takes minutes; a Vercel function times out long before that. So the web side only creates and reads jobs, and a separate Python process does the work. Postgres is the queue: the worker polls for the oldest `queued` job, moves it through `downloading → extracting → transcribing → completed` with a progress percentage, and the page polls the same row.
+A transcrição leva minutos; uma função Vercel estoura o tempo bem antes disso. Então o lado web só cria e lê jobs, e um processo Python separado faz o trabalho. O Postgres é a fila: o worker busca o job `queued` mais antigo, move por `downloading → extracting → transcribing → completed` com porcentagem de progresso, e a página consulta a mesma linha.
 
-## Details worth a look
+## Detalhes que valem olhar
 
-| Area | How it works |
+| Área | Como funciona |
 |---|---|
-| Access control without accounts | Each job gets a random 48-character token. Reading a job requires its id **and** its token, so job ids can't be enumerated. |
-| Abuse limit | At most 3 jobs per client per hour. The client IP is stored only as a SHA-256 hash salted with a server secret. |
-| Input validation | HTTP/HTTPS only, 2,000-character limit, platform detected from the hostname. |
-| Cost control | Audio is converted to 64 kbps mono MP3 before upload, and videos longer than 60 minutes (configurable) are rejected before calling the API. |
-| Output | Plain text or SRT built from Whisper's timed segments, generated in the browser. |
-| Secrets | The Supabase service key lives only on the server and in the worker; the browser never talks to Supabase directly. |
+| Controle de acesso sem contas | Cada job recebe um token aleatório de 48 caracteres. Ler um job exige seu id **e** seu token, então ids de job não podem ser enumerados. |
+| Limite de abuso | No máximo 3 jobs por cliente por hora. O IP do cliente é guardado apenas como hash SHA-256 salgado com um segredo do servidor. |
+| Validação de entrada | Só HTTP/HTTPS, limite de 2.000 caracteres, plataforma detectada pelo hostname. |
+| Controle de custo | O áudio é convertido para MP3 mono de 64 kbps antes do upload, e vídeos acima de 60 minutos (configurável) são recusados antes de chamar a API. |
+| Saída | Texto simples ou SRT construído a partir dos segmentos com tempo do Whisper, gerado no navegador. |
+| Segredos | A chave de serviço do Supabase fica só no servidor e no worker; o navegador nunca fala direto com o Supabase. |
 
-About 240 lines of TypeScript, Python and SQL. Design decisions are recorded in [`docs/decisions.md`](docs/decisions.md).
+Cerca de 240 linhas de TypeScript, Python e SQL. As decisões de design estão registradas em [`docs/decisions.md`](docs/decisions.md).
 
-## Run it
+## Como rodar
 
-1. Supabase: run `supabase/migrations/001_initial.sql` in the SQL editor.
-2. Web (Vercel or local): set `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `JOB_HMAC_SECRET`, then `npm install && npm run dev`.
-3. Worker (needs FFmpeg installed):
+1. Supabase: execute `supabase/migrations/001_initial.sql` no SQL editor.
+2. Web (Vercel ou local): defina `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `JOB_HMAC_SECRET`, depois `npm install && npm run dev`.
+3. Worker (precisa do FFmpeg instalado):
 
 ```bash
 cd worker
@@ -60,25 +60,25 @@ pip install -r requirements.txt yt-dlp
 python worker.py
 ```
 
-For production, `worker/Dockerfile` runs it as a long-lived container.
+Para produção, `worker/Dockerfile` roda como um container de longa duração.
 
-## Engineering decisions
+## Decisões de engenharia
 
-| Decision | Alternatives | Why |
+| Decisão | Alternativas | Motivo |
 |---|---|---|
-| API and worker split | Everything in serverless functions | Download plus FFmpeg plus transcription does not fit a serverless timeout. |
-| Postgres table as the queue | Redis + Bull, a managed queue | The job state has to be stored anyway, and one table serves as queue, status and history with no extra infrastructure. |
-| Whisper API | Self-hosted faster-whisper | No GPU to run or pay for at MVP volume. |
-| Capability token per job | User accounts | Lets anyone use it without signing up while keeping each result private to whoever created it. |
+| API e worker separados | Tudo em funções serverless | Download mais FFmpeg mais transcrição não cabem no timeout de uma função serverless. |
+| Tabela do Postgres como fila | Redis + Bull, uma fila gerenciada | O estado do job precisa ser guardado de qualquer jeito, e uma tabela serve de fila, status e histórico sem infraestrutura extra. |
+| API do Whisper | faster-whisper self-hosted | Sem GPU para rodar ou pagar no volume do MVP. |
+| Token de capacidade por job | Contas de usuário | Permite que qualquer um use sem se cadastrar, mantendo cada resultado privado para quem o criou. |
 
-## Limitations
+## Limitações
 
-- Only public URLs that yt-dlp can reach. Private or login-protected content fails, and there is no attempt to bypass access controls.
-- The worker takes a job with a read followed by an update. With a single worker that is fine; running several would need an atomic claim (`UPDATE ... WHERE status = 'queued' ... RETURNING`, or `FOR UPDATE SKIP LOCKED`).
-- Videos over the duration limit are rejected instead of being split into chunks.
-- No automated tests.
+- Apenas URLs públicas que o yt-dlp consegue alcançar. Conteúdo privado ou protegido por login falha, e não há tentativa de burlar controles de acesso.
+- O worker pega um job com uma leitura seguida de update. Com um único worker isso funciona; rodando vários seria preciso um claim atômico (`UPDATE ... WHERE status = 'queued' ... RETURNING`, ou `FOR UPDATE SKIP LOCKED`).
+- Vídeos acima do limite de duração são recusados em vez de divididos em chunks.
+- Sem testes automatizados.
 
-## Author
+## Autor
 
-**Silvano Moraes de Souza**, Software Engineer · Python, APIs, automation and data in production
-[LinkedIn](https://www.linkedin.com/in/silvano-moraes-de-souza) · [Portfolio](https://silvanomsouza.vercel.app/) · [GitHub](https://github.com/silvano-moraes-de-souza)
+**Silvano Moraes de Souza**, Engenheiro de Software · Python, APIs, automação e dados em produção
+[LinkedIn](https://www.linkedin.com/in/silvano-moraes-de-souza) · [Portfólio](https://silvanomsouza.vercel.app/) · [GitHub](https://github.com/silvano-moraes-de-souza)
