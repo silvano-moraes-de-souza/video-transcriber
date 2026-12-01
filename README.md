@@ -69,7 +69,7 @@ Para produção, `worker/Dockerfile` roda como um container de longa duração.
 | API e worker separados | Tudo em funções serverless | Download mais FFmpeg mais transcrição não cabem no timeout de uma função serverless. |
 | Tabela do Postgres como fila | Redis + Bull, uma fila gerenciada | O estado do job precisa ser guardado de qualquer jeito, e uma tabela serve de fila, status e histórico sem infraestrutura extra. |
 | API do Whisper | faster-whisper self-hosted | Sem GPU para rodar ou pagar no volume do MVP. |
-| Token de capacidade por job | Contas de usuário | Permite que qualquer um use sem se cadastrar, mantendo cada resultado privado para quem o criou. |
+| Token de acesso por job | Contas de usuário | Permite que qualquer um use sem se cadastrar, mantendo cada resultado privado para quem o criou. |
 
 ## Limitações
 
